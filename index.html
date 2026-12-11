@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SynIndic Prototype — Baseline vs. Intent-Preserving Pipeline</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-soft: #1a2340;
+      --border: #28345a;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #6c8cff;
+      --accent-2: #34d399;
+      --warn: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .input-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 22px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 82px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font: inherit;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      background: var(--panel-soft);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .error {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid var(--warn);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      display: none;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .col {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .col-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .badge {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--panel-soft);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .module {
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .module.final {
+      border-color: var(--accent-2);
+      background: rgba(52, 211, 153, 0.08);
+    }
+    .module-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .module.final .module-label { color: var(--accent-2); }
+    .pre {
+      white-space: pre-wrap;
+      margin: 0;
+      font-size: 0.93rem;
+    }
+    .kv {
+      margin: 4px 0;
+      font-size: 0.9rem;
+    }
+    .kv strong { color: var(--muted); font-weight: 600; }
+    ul { margin: 4px 0 0; padding-left: 18px; font-size: 0.9rem; }
+    .empty { color: var(--muted); font-style: italic; font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SynIndic Prototype</h1>
+    <p class="subtitle">Side-by-side comparison: Naive Direct Prompt vs. SynIndic 4-Module Intent-Preserving Pipeline</p>
+
+    <div class="input-card">
+      <textarea id="promptInput" placeholder="Type a prompt in Hinglish, Kannada, Hindi, Tamil, Telugu, or code-mixed text..."></textarea>
+      <div class="controls">
+        <div class="samples">
+          <button class="chip" data-text="Yaar boss ne aaj phir sabke saamne band baja di, weekend bhi gaya">Hinglish Idiom</button>
+          <button class="chip" data-text="Aap rehne dijiye, main khud hi dekh lunga">Indirect Hindi Refusal</button>
+          <button class="chip" data-text="Nange tumbha body heat aagide, en madbeku?">Romanized Kannada</button>
+          <button class="chip" data-text="Ninna ratri nundi okate tale noppi, office ki vellalante chiraku ga undi">Romanized Telugu</button>
+        </div>
+        <button id="runBtn" class="btn">Compare</button>
+      </div>
+    </div>
+
+    <div id="errorBox" class="error"></div>
+
+    <div class="grid">
+      <section class="col">
+        <div class="col-header">
+          <span class="col-title">1. Naive Baseline</span>
+          <span id="baseModel" class="badge">Direct Prompt</span>
+        </div>
+        <div id="baselineOut" class="empty">Run a prompt to see the direct baseline output.</div>
+      </section>
+
+      <section class="col">
+        <div class="col-header">
+          <span class="col-title">2. SynIndic Framework</span>
+          <span id="synModel" class="badge">D → A → B → C</span>
+        </div>
+        <div id="synindicOut" class="empty">Run a prompt to see Modules D, A, B, and C.</div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const promptInput = document.getElementById("promptInput");
+    const runBtn = document.getElementById("runBtn");
+    const errorBox = document.getElementById("errorBox");
+    const baselineOut = document.getElementById("baselineOut");
+    const synindicOut = document.getElementById("synindicOut");
+    const baseModel = document.getElementById("baseModel");
+    const synModel = document.getElementById("synModel");
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text ?? "";
+      return div.innerHTML;
+    }
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        promptInput.value = chip.dataset.text;
+        promptInput.focus();
+      });
+    });
+
+    promptInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runCompare();
+    });
+
+    runBtn.addEventListener("click", runCompare);
+
+    async function runCompare() {
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      errorBox.style.display = "none";
+      runBtn.disabled = true;
+      runBtn.textContent = "Running...";
+      baselineOut.innerHTML = '<div class="empty">Generating baseline response...</div>';
+      synindicOut.innerHTML = '<div class="empty">Running Modules D → A → B → C...</div>';
+
+      try {
+        const res = await fetch("/api/compare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+
+        baseModel.textContent = data.baseline_model;
+        synModel.textContent = data.synindic_model;
+        baselineOut.innerHTML = `<p class="pre">${escapeHtml(data.baseline)}</p>`;
+
+        const s = data.synindic;
+        const d = s.module_d_normalization;
+        const examples = (s.module_a_sister_examples || [])
+          .map((ex) => `<li>${escapeHtml(ex)}</li>`)
+          .join("");
+
+        synindicOut.innerHTML = `
+          <div class="module">
+            <div class="module-label">Module D — Robust Input Normalization</div>
+            <div class="kv"><strong>Language / Family:</strong> ${escapeHtml(d.detected_language)} (${escapeHtml(d.language_family)})</div>
+            <div class="kv"><strong>Normalized:</strong> ${escapeHtml(d.normalized_text)}</div>
+            <div class="kv"><strong>Intent &amp; Tone:</strong> ${escapeHtml(d.intent_and_tone)}</div>
+          </div>
+          <div class="module">
+            <div class="module-label">Module A — Dynamic Sister-Language Context</div>
+            <ul>${examples}</ul>
+          </div>
+          <div class="module">
+            <div class="module-label">Module B — Cross-Lingual Thought</div>
+            <p class="pre">${escapeHtml(s.module_b_cross_lingual_thought)}</p>
+          </div>
+          <div class="module final">
+            <div class="module-label">Module C — Culturally Refined Response</div>
+            <p class="pre">${escapeHtml(s.module_c_final_response)}</p>
+          </div>
+        `;
+      } catch (err) {
+        errorBox.textContent = "Error: " + err.message;
+        errorBox.style.display = "block";
+        baselineOut.innerHTML = '<div class="empty">Failed to run.</div>';
+        synindicOut.innerHTML = '<div class="empty">Failed to run.</div>';
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Compare";
+      }
+    }
+  </script>
+</body>
+</html>
